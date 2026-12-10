@@ -50,7 +50,7 @@ charcoal-and-red interface.
 ## Install
 
 1. Download the Windows installer using the button above.
-2. Run setup and choose **Install**.
+2. Choose an installation folder in setup, then select **Install**.
 3. Open **Weaselware** from Start or the desktop.
 
 Python and application dependencies are bundled. No uv, terminal commands or
@@ -58,6 +58,29 @@ GitHub account are needed to download and use the installer.
 
 The installer is currently **unsigned**. Windows security may warn about or block
 it; trusted publisher signing is not available yet.
+
+<details>
+<summary>Windows 11: turn off Smart App Control if it blocks installation</summary>
+
+**This is an optional, system-wide change that reduces protection for all apps.**
+Smart App Control has no exception for a single application. Read the notes below
+before changing it.
+
+1. Open **Start → Windows Security**.
+2. Select **App & browser control → Smart App Control settings**.
+3. Select **Off** and confirm the Windows prompt.
+4. Run the Weaselware installer again.
+
+To restore the protection, return to the same settings and select **On**, if it is
+available. Recent Windows updates allow re-enabling it without reinstalling;
+older builds or some device states may require a Windows reset or reinstall.
+Check Microsoft's guidance before turning it off. Re-enabling it may block the
+unsigned application again.
+
+[Windows Security settings](https://support.microsoft.com/en-gb/windows/security/windows-security/app-browser-control-in-the-windows-security-app)
+· [Microsoft Smart App Control FAQ](https://support.microsoft.com/en-gb/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)
+
+</details>
 
 ## Everyday use
 

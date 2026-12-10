@@ -14,7 +14,8 @@ $OutputPath = [IO.Path]::GetFullPath($OutputPath)
 New-Item -ItemType Directory -Force -Path $OutputPath | Out-Null
 # Keep the script ASCII-compatible with Windows PowerShell 5.1 while testing Unicode paths.
 $folderName = 'Weaselware install test {0} {1}{2} {3}' -f ([char]0x03A9), ([char]0x7528), ([char]0x6237), [guid]::NewGuid().ToString('N')
-$installRoot = Join-Path ([IO.Path]::GetTempPath()) $folderName
+$testParent = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
+$installRoot = Join-Path $testParent $folderName
 if (Test-Path -LiteralPath $installRoot) { throw 'The installer test requires a fresh destination.' }
 # The install directory is isolated, but Inno's per-user registration and shortcuts are shared.
 # Refuse to touch an existing installation when this test is run outside a fresh CI machine.

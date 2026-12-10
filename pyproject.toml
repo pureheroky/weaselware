@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "weaselware"
-version = "0.1.0"
+version = "0.1.1"
 description = "A precise, native Windows system monitor built with Python and Qt."
 readme = "README.md"
 license = "MIT AND LGPL-2.1-or-later AND OFL-1.1"
