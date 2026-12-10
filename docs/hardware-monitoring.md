@@ -158,10 +158,12 @@ shipped in the Python package for explicit developer builds. The helper's `--sel
 checks assembly loading and protocol output without opening hardware. Windows CI
 also invokes the unsigned developer build separately from the SDK release build.
 
-Native sensor and driver access must still be checked on supported real Windows
-hardware. Neither Windows compilation path nor native sensor access was run in
-this Linux workspace. The shell cannot resolve the download hosts and cannot run
-Windows executables here. Tests exercise checksum rejection, archive bounds and
+Both Windows compilation paths and the helper protocol self-test passed in the
+[verified GitHub build](https://github.com/pureheroky/weaselware/actions/runs/48618488814).
+The frozen and installed app also collected live basic metrics on the hosted VM.
+Native CPU/board/GPU sensor and driver access still require real hardware testing;
+no driver was installed on the runner. Local WSL interop cannot execute Windows
+programs. Tests exercise checksum rejection, archive bounds and
 paths, dependency copying, compiler timeout/cancellation, atomic publication,
 protocol failure, cache reuse, no compilation during normal collection, policy
 retry suppression, independent NVIDIA fallback, retained errors and UI recovery

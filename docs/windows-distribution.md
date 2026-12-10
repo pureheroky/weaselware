@@ -17,6 +17,16 @@ of each Windows build. There is no published signed installer or signing
 certificate configured. A successful Windows build and validation run are
 required before an executable can be distributed.
 
+The [verified test build](https://github.com/pureheroky/weaselware/actions/runs/48618488814)
+passed on 10 December 2026 using the hosted Windows Server 2025 x64 image.
+Its `Weaselware-windows-test-installer` artifact contains
+`dist/release/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe`, checksums and test
+evidence. The frozen and installed application both collected real metrics
+through Qt's native Windows platform with external Python/Qt removed from PATH.
+Install, Unicode shortcut targets and uninstall passed. This is an unsigned
+testing artifact; Windows 10/11 clean-machine and Application Control acceptance
+remain release requirements.
+
 For source runs, use `py -V:PythonCore/3.13 .\launch_windows.py`. It selects the
 registered Python.org interpreter and a Windows-only environment in LOCALAPPDATA,
 including when sources reside on a WSL UNC share. It checks ctypes/libffi and

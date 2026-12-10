@@ -1,10 +1,10 @@
 # Validation
 
-Updated on 10 December 2026 in the Linux/WSL workspace using Python 3.13, PySide6 6.12.1 and psutil 7.2.2. The project environment and lockfile are managed by uv.
+Updated on 10 December 2026 using the Linux/WSL workspace and GitHub Actions on Windows Server 2025 x64 (10.0.26100). Python 3.13, PySide6 6.12.1 and psutil 7.2.2 are managed by uv. The [verified build](https://github.com/pureheroky/weaselware/actions/runs/48618488814) tested commit `9fbd0ac4bbd3fd6c8b9273af84cac6268b20fefab98f96eae7d8d94b1ebbe8ce`.
 
 | Check | Result |
 | --- | --- |
-| Unit, collector-double, packaging and GUI interaction tests | 243 passed; 4 skipped (native Windows PDH, mutex, CIM/events and storage health integration) |
+| Unit, collector-double, packaging and GUI interaction tests | 250 tests per platform: Windows 248 passed / 2 POSIX-only skipped; Linux 245 passed / 5 Windows-only skipped. Windows includes native PDH, mutex, CIM/events, storage-health integration and Inno signing-mode validation. |
 | Ruff lint | Passed |
 | Startup page | Independent reader messages update the checklist before a slow first metric snapshot. Pipe writes are serialized across sampler/reader threads; terminal statuses do not regress. A finished checklist requests a fresh snapshot immediately, and the dashboard still waits for actual data and the completion animation. Tested blocked sampling, separate inventory/event completion, sensor success/unavailability, stale snapshots, retry, partial opening and shutdown. Actual Qt views inspected at 1120×760 and 1460×960, with expanded long errors and scaling. See [startup](startup.png). |
 | Live text selection | Tested unchanged errors during chart updates, keyboard copying, changed values/prefixes, reverse selection, UTF-16 offsets, Windows CRLF/nonbreaking spaces and inventory field reuse. Read-only text retains no undo history. Collection remains live while text is selected. |
@@ -46,21 +46,21 @@ Updated on 10 December 2026 in the Linux/WSL workspace using Python 3.13, PySide
 | New resources in packages | Wheel and source distribution rebuilt; module hashes, LGPL/MPL licenses, corresponding module/include sources and GUI entry point inspected. A separate Linux PyInstaller resource probe launched from /tmp without developer Python on PATH and verified all three modules/licenses/sources. This does not validate the Windows executable, runtime driver signature checks or physical sensors. |
 | Python package rename | Package, imports, entry points, resource lookups, logs, test patches, scripts, signing environment variables and documentation use `weaselware`. Old source package removed; editable installation refreshed with uv. The installed GUI command passed a demo smoke test. A rebuilt Linux PyInstaller bundle launched from `/tmp` without developer Python/Qt on `PATH`, collected real OS samples, rendered Sensors and exited cleanly with an empty `weaselware.log`. This does not verify the Windows executable or sensor reader. |
 | Hardware sensors and SMART | Decoder fixtures, read-only NVMe request layout, descriptor bounds, 128-bit counters, ATA thresholds/PNP mapping, missing/inactive status, helper UTF-8 pipe, stale alerts, live UI rows, selected drive and history metadata reuse tested |
-| Windows sensor helper | C# 5 bridge shared by the SDK release build and explicit unsigned developer build; Windows CI is configured to check build/protocol output. These jobs have not run remotely. The user reported error 4551 from the former automatic preparation path. Real CPU/GPU/board/PawnIO access and a trusted signed release remain unverified. |
-| Native Windows inventory and event logs | Integration test provided; not executed on Linux. No claim is made that the native queries have passed on Windows. |
+| Windows sensor helper | Both the explicit C# 5 developer build and SDK net472 build passed on the Windows runner, including helper self-test/protocol output. Real CPU/GPU/board/PawnIO access and a trusted signed release remain unverified; the hosted VM does not establish physical-device support. |
+| Native Windows inventory and event logs | Native CIM and event-query integration passed on the hosted Windows runner. Physical-machine coverage is still required. |
 | Collection error visibility | Verified across navigation, pause/resume and recovery after a successful sample |
-| Native Windows PDH counters | Not run on Linux; Windows-only integration test provided |
+| Native Windows PDH counters | Passed on the hosted Windows runner. |
 | Windows package metadata | Tested version validation, EXE version resource syntax and manifest generation; version changes preserve normal-user privileges and DPI awareness |
-| Windows taskbar identity and installer mutex | Mocked Windows API lifecycle passed; actual named-mutex lifetime test requires Windows |
+| Windows taskbar identity and installer mutex | Mocked API lifecycle and actual Windows named-mutex lifetime test passed. Native taskbar appearance was not visually inspected. |
 | Smoke-test failure detection | Verified in a separate Qt process: no collected samples returns exit code 1 |
 | uv Python preference conflict | Actual uv invocation with `UV_PYTHON_PREFERENCE=only-system`, automatic downloads disabled and an explicit system interpreter passed; the redundant `--no-managed-python` flag was removed |
-| Windows source launcher and WSL isolation | 13 tests cover PythonCore registry selection, fresh-session settings, LOCALAPPDATA isolation, ctypes/libffi preflight, preserved Linux `.venv`, UNC paths/spaces, existing/incompatible environments, setup failure and application exit codes. Calls to Windows interpreters/registry use explicit doubles; native Windows launch remains unverified. `start.bat` delegates to this launcher. A Windows CI source-launch smoke check is provided, using the runner's interpreter with only registry selection substituted. |
+| Windows source launcher and WSL isolation | 13 unit tests passed. The native Windows source-launch smoke check passed with the runner interpreter; only registry selection was substituted. It preserved the project-environment sentinel. A real Windows-to-WSL UNC launch and the affected user PC remain unverified. |
 | Reported libffi block and recovery | Read-only PE inspection found no embedded signature table in the user's uv-managed libffi-8.dll; the installed Python.org copy includes a Python Software Foundation certificate. Windows trust/Authenticode verification was not run. The damaged Linux environment was restored from cached locked dependencies, the 190-test suite passed, and the demo GUI launched with a screenshot and empty error log. |
-| Workflow YAML | Both files parsed successfully; workflows have not been run on GitHub |
-| Windows `.exe` and Inno Setup installer | Not built on Linux; scripts and Windows jobs provide frozen-app, install, shortcut, uninstall and signature checks |
-| Windows payload audit | Six additional tests cover complete fixture payloads, missing Qt/VC runtime files, x86/truncated PE rejection, pinned-module changes, missing corresponding source and CLI failure reports. A few actual installed Windows Python/Qt PE headers were read successfully. This does not execute Windows code or validate a real frozen Windows bundle. |
-| Native package/installer test preparation | Frozen and installed app checks now default to the native Qt `windows` platform, clear external Qt/Python paths and record OS, elevation, platform, executable/screenshot hashes and real-sample startup evidence. Installer tests use spaces/Unicode in the destination and check license deployment. These PowerShell tests have not run here. |
-| Windows Application Control setup | Source launch/build explicitly selects PythonCore 3.13 and a new standard-library venv. The packaged distribution bundles the runtime and supports native-library/installer/uninstaller signing. PowerShell scripts have been reviewed but cannot be executed in this Linux sandbox; recovery on the affected Windows machine and signed release validation remain unverified. |
+| Workflow YAML | Both files parsed successfully. Validate and build passed on Windows and Linux; checkout supports the repository SHA-256 object format. The manual signed-release workflow has not been exercised with a real certificate. |
+| Windows `.exe` and Inno Setup installer | Unsigned x64 executable and setup built successfully. Frozen and installed apps launched through native Qt windows, collected real metrics with external Python/Qt removed from PATH, and exited successfully. Installation, license deployment, Unicode/space paths, Start/desktop shortcut targets, registration and uninstall passed. No trusted signed release exists. |
+| Windows payload audit | Required Python, Qt, psutil, VC runtime, helper, branding, Inter and license/source files passed the real x64 bundle audit; pinned PawnIO module hashes matched. Six fixture/CLI tests also passed. Payload checks do not establish signature trust. |
+| Native package/installer test preparation | PowerShell package and installer checks passed on Windows. Evidence records native Qt platform, OS, elevation status, executable/screenshot hashes and actual sample startup. Windows Shell correctly reads Unicode shortcut targets; legacy WScript.Shell was removed from the test. Screenshots, logs and reports are included in the test artifact. |
+| Windows Application Control setup | Runtime bundling and unsigned install/start/uninstall passed on a hosted Windows runner. A real signing certificate, clean Windows 10/11 standard-user tests and Smart App Control acceptance remain unverified. These tests do not resolve the reported policy block on the user PC. |
 
 Tests cover elapsed-time rates, invalid counters and resets, CPU normalization, process creation and PID reuse, partial access denial, disappearing processes, PDH value conversion, evidence-based diagnostics, history retention, event deduplication, atomic exports, literal process search, numeric sorting, persistent selection, pause/resume, process details, every GUI page, release metadata and taskbar/mutex integration.
 
@@ -80,12 +80,14 @@ uv run python -m unittest discover -s tests -v
 uv run weaselware --demo --smoke-test --screenshot artifacts/overview.png
 ```
 
-The Windows job is configured to run native PDH/mutex tests, build an unsigned
-installer, launch the bundled application through Qt's native Windows platform
-without developer Python/Qt on `PATH`, install it into a fresh temporary
-directory, validate shortcuts and remove it. A separate manual workflow supports
-signed builds and draft releases. These Windows checks are provided, not reported
-as passed. The first GitHub validation run is pending; no signing
-certificate or published signed installer is available. Read-only Windows interop also
-failed with `UtilBindVsockAnyPort: socket failed 1`, preventing native execution
-from this WSL environment. See [Windows distribution](windows-distribution.md).
+The linked Windows run passed native integration tests, the explicit developer
+reader build, SDK helper build, bundle audit, native frozen-app startup and the
+full installer/uninstaller test. The test artifact contains the unsigned setup,
+checksums, signature report, screenshots, shortcut diagnostics and installation
+logs. No security policy was changed and no driver was installed.
+
+This hosted Windows Server runner is not a clean Windows 10/11 consumer machine.
+The signed release, Smart App Control acceptance, actual hardware sensor access
+and standard-user clean-machine checks remain outstanding. Local WSL interop
+still cannot execute Windows programs; native evidence comes from GitHub Actions.
+See [Windows distribution](windows-distribution.md).
