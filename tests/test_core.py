@@ -157,6 +157,9 @@ class DiagnosticTests(unittest.TestCase):
 class HistoryTests(unittest.TestCase):
     def setUp(self):
         self.provider = DemoCollector()
+        # Exact boundary samples must not depend on host uptime: adding offsets
+        # across a floating-point exponent boundary can round 60 seconds upward.
+        self.provider.started = 1000.0
 
     def test_time_window_is_independent_of_sampling_rate(self):
         history = History(seconds=60)
