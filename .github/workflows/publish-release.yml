@@ -1,13 +1,13 @@
-name: Publish Windows preview
+name: Publish Windows release
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/publish-preview.yml]
+    paths: [.github/workflows/publish-release.yml]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: publish-windows-preview
+  group: publish-windows-release
   cancel-in-progress: false
 jobs:
   publish:
@@ -24,7 +24,7 @@ jobs:
       VERIFIED_SHA: 9fbd0ac4bbd3fd6c8b9273af84cac6268b20fefab98f96eae7d8d94b1ebbe8ce
       ARTIFACT_ID: '16441220154'
       ARCHIVE_SHA256: 4fd87c02eeb873fa22f679b2353074eca27eced28ddad435cd4e41bd1d272dc9
-      RELEASE_TAG: v0.1.0-preview.1
+      RELEASE_TAG: v0.1.0
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -84,7 +84,7 @@ jobs:
           if filename != installer or hashlib.sha256((output / installer).read_bytes()).hexdigest() != checksum:
               raise SystemExit('Installer checksum validation failed.')
           PY
-      - name: Upload the preview as a draft
+      - name: Upload the release as a draft
         run: |
           if ! gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" > build/release-tag.json 2>/dev/null; then
             gh api --method POST "repos/$GH_REPO/git/refs" \
@@ -96,17 +96,17 @@ jobs:
           from pathlib import Path
           tag = json.loads(Path('build/release-tag.json').read_text())
           if tag['object']['sha'] != os.environ['VERIFIED_SHA']:
-              raise SystemExit('The preview tag points to a different source commit.')
+              raise SystemExit('The release tag points to a different source commit.')
           releases = json.loads(Path('build/releases.json').read_text())
           matches = [r for r in releases if r['tag_name'] == os.environ['RELEASE_TAG']]
           if len(matches) > 1:
-              raise SystemExit('More than one release uses the preview tag.')
+              raise SystemExit('More than one release uses the version tag.')
           Path('build/release-id').write_text(str(matches[0]['id']) if matches else '')
           PY
           if [ ! -s build/release-id ]; then
             gh release create "$RELEASE_TAG" release/* --target "$VERIFIED_SHA" \
-              --verify-tag --draft --prerelease --latest=false --title "Weaselware 0.1.0 Preview" \
-              --notes-file docs/releases/v0.1.0-preview.1.md
+              --verify-tag --draft --prerelease=false --latest=false --title "Weaselware 0.1.0" \
+              --notes-file docs/releases/v0.1.0.md
           fi
       - name: Check uploaded files and publish
         run: |
@@ -118,11 +118,11 @@ jobs:
           releases = json.loads(Path('build/releases.json').read_text())
           matches = [r for r in releases if r['tag_name'] == os.environ['RELEASE_TAG']]
           if len(matches) != 1:
-              raise SystemExit('The preview release was not found.')
+              raise SystemExit('The release was not found.')
           release = matches[0]
           tag = json.loads(Path('build/release-tag.json').read_text())
-          if not release['prerelease'] or tag['object']['sha'] != os.environ['VERIFIED_SHA']:
-              raise SystemExit('Release must be a preview pinned to the tested commit.')
+          if release['prerelease'] or tag['object']['sha'] != os.environ['VERIFIED_SHA']:
+              raise SystemExit('Release must be a regular release pinned to the tested commit.')
           files = {path.name: path for path in Path('release').iterdir()}
           if set(files) != {asset['name'] for asset in release['assets']}:
               raise SystemExit('The uploaded release asset set is incomplete.')
@@ -137,12 +137,12 @@ jobs:
           if [ "$(cat build/release-draft)" = true ]; then
             release_id=$(cat build/release-id)
             gh api --method PATCH "repos/$GH_REPO/releases/$release_id" \
-              -F draft=false -F prerelease=true -f make_latest=false > build/published-release.json
+              -F draft=false -F prerelease=false -f make_latest=true > build/published-release.json
           fi
           printf '%s\n' "https://github.com/$GH_REPO/releases/tag/$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify the installer downloads without authentication
         run: |
           curl --disable --fail --silent --show-error --location --retry 3 \
             --output build/public-installer.exe \
-            "https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe"
+            "https://github.com/$GH_REPO/releases/latest/download/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe"
           cmp --silent release/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe build/public-installer.exe
