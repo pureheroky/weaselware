@@ -34,11 +34,14 @@ jobs:
           mkdir -p build
           gh api "repos/$GH_REPO/actions/runs/$VERIFIED_RUN_ID" > build/source-run.json
           gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" > build/source-artifact.json
+          gh api "repos/$GH_REPO/compare/$VERIFIED_SHA...$GITHUB_SHA" > build/release-diff.json
           python3 - <<'PY'
           import json, os, re
           from pathlib import Path
           run = json.loads(Path('build/source-run.json').read_text())
           artifact = json.loads(Path('build/source-artifact.json').read_text())
+          difference = json.loads(Path('build/release-diff.json').read_text())
+          allowed_changes = {'.github/workflows/publish-release.yml', 'docs/releases/' + os.environ['RELEASE_TAG'] + '.md'}
           checks = {
               'successful validation': run['status'] == 'completed' and run['conclusion'] == 'success',
               'validation workflow': run['path'] == '.github/workflows/checks.yml',
@@ -46,6 +49,8 @@ jobs:
               'installer artifact': artifact['name'] == 'Weaselware-windows-test-installer' and not artifact['expired'],
               'artifact source': artifact['workflow_run']['id'] == int(os.environ['VERIFIED_RUN_ID']) and artifact['workflow_run']['head_sha'] == os.environ['VERIFIED_SHA'],
               'archive digest': artifact['digest'] == 'sha256:' + os.environ['ARCHIVE_SHA256'],
+              'release descends from tested source': difference['status'] in ('ahead', 'identical'),
+              'application matches tested source': len(difference['files']) < 300 and all(f['filename'] in allowed_changes and f.get('previous_filename', f['filename']) in allowed_changes for f in difference['files']),
           }
           for name, valid in checks.items():
               if not valid:
@@ -95,15 +100,15 @@ jobs:
         run: |
           if ! gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" > build/release-tag.json 2>/dev/null; then
             gh api --method POST "repos/$GH_REPO/git/refs" \
-              -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$VERIFIED_SHA" > build/release-tag.json
+              -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA" > build/release-tag.json
           fi
           gh api "repos/$GH_REPO/releases?per_page=100" > build/releases.json
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           tag = json.loads(Path('build/release-tag.json').read_text())
-          if tag['object']['sha'] != os.environ['VERIFIED_SHA']:
-              raise SystemExit('The release tag points to a different source commit.')
+          if tag['object']['sha'] != os.environ['GITHUB_SHA']:
+              raise SystemExit('The release tag points to a different release commit.')
           releases = json.loads(Path('build/releases.json').read_text())
           matches = [r for r in releases if r['tag_name'] == os.environ['RELEASE_TAG']]
           if len(matches) > 1:
@@ -111,7 +116,7 @@ jobs:
           Path('build/release-id').write_text(str(matches[0]['id']) if matches else '')
           PY
           if [ ! -s build/release-id ]; then
-            gh release create "$RELEASE_TAG" release/* --target "$VERIFIED_SHA" \
+            gh release create "$RELEASE_TAG" release/* --target "$GITHUB_SHA" \
               --verify-tag --draft --prerelease=false --latest=false --title "Weaselware $RELEASE_VERSION" \
               --notes-file "docs/releases/$RELEASE_TAG.md"
           fi
@@ -128,8 +133,8 @@ jobs:
               raise SystemExit('The release was not found.')
           release = matches[0]
           tag = json.loads(Path('build/release-tag.json').read_text())
-          if release['prerelease'] or tag['object']['sha'] != os.environ['VERIFIED_SHA']:
-              raise SystemExit('Release must be a regular release pinned to the tested commit.')
+          if release['prerelease'] or tag['object']['sha'] != os.environ['GITHUB_SHA']:
+              raise SystemExit('Release must be a regular release pinned to the verified release commit.')
           files = {path.name: path for path in Path('release').iterdir()}
           if set(files) != {asset['name'] for asset in release['assets']}:
               raise SystemExit('The uploaded release asset set is incomplete.')
