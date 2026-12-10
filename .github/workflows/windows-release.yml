@@ -32,7 +32,7 @@ jobs:
           if ($env:DRAFT_RELEASE -eq 'true' -and ($env:SIGNED_BUILD -ne 'true' -or $env:GITHUB_REF_TYPE -ne 'tag')) {
             throw 'A release requires a signed build from a version tag.'
           }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'

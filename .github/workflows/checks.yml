@@ -13,7 +13,7 @@ jobs:
       UV_PYTHON_PREFERENCE: only-system
       UV_PYTHON_DOWNLOADS: never
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - uses: actions/setup-dotnet@v4
         if: runner.os == 'Windows'
         with:
