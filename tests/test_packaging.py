@@ -10,6 +10,8 @@ from xml.etree import ElementTree
 
 import _support  # noqa: F401
 
+from PyInstaller.utils.win32.winmanifest import create_application_manifest
+
 from scripts.package_metadata import APP_ID, metadata, write_metadata
 from weaselware import __version__
 from weaselware.platform_windows import APP_ID as RUNTIME_APP_ID
@@ -67,3 +69,15 @@ class PackageMetadataTests(unittest.TestCase):
             self.assertEqual(privileges.get("level"), "asInvoker")
             dpi = assembly.find(".//{http://schemas.microsoft.com/SMI/2016/WindowsSettings}dpiAwareness")
             self.assertEqual(dpi.text, "PerMonitorV2")
+            # Exercise the actual consumer on Linux as well as Windows. An XML
+            # parser alone also accepts prefixes that PyInstaller rejects.
+            packaged = ElementTree.fromstring(
+                create_application_manifest((output / "windows.manifest").read_bytes())
+            )
+            levels = packaged.findall(".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel")
+            self.assertEqual(len(levels), 1)
+            self.assertEqual(levels[0].get("level"), "asInvoker")
+            self.assertEqual(
+                packaged.find("{urn:schemas-microsoft-com:asm.v1}assemblyIdentity").get("version"),
+                "12.34.56.0",
+            )

@@ -79,11 +79,12 @@ jobs:
           if ($setup.Count -ne 1) { throw 'Expected exactly one installer.' }
           ./scripts/test-windows-installer.ps1 -InstallerPath $setup[0].FullName -OutputPath build/installer-test
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Windows'
+        if: always() && runner.os == 'Windows'
         with:
           name: Weaselware-windows-test-installer
           path: |
             dist/release/
             build/installer-test/
             build/bundle-check.json
+            build/frozen-smoke.png
             build/frozen-smoke.json

@@ -6,7 +6,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
-from xml.etree import ElementTree
+from xml.dom import minidom
 
 APP_ID = "Weaselware.Monitor"
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,12 +55,24 @@ def write_metadata(root: Path, output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
     (output / "package.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     (output / "version_info.txt").write_text(version_resource(data), encoding="utf-8")
-    manifest = ElementTree.parse(root / "packaging/windows.manifest")
-    identity = manifest.getroot().find("{urn:schemas-microsoft-com:asm.v1}assemblyIdentity")
-    if identity is None or identity.get("name") != APP_ID:
-        raise ValueError("The Windows manifest must identify Weaselware.Monitor")
-    identity.set("version", data["file_version"])
-    manifest.write(output / "windows.manifest", encoding="utf-8", xml_declaration=True)
+    # Preserve the template's default namespaces. PyInstaller expects literal
+    # <assembly>/<trustInfo> names and cannot consume ElementTree's ns0 prefixes.
+    with minidom.parse(str(root / "packaging/windows.manifest")) as manifest:
+        assembly = manifest.documentElement
+        identity = next(
+            (
+                node
+                for node in assembly.getElementsByTagNameNS(
+                    "urn:schemas-microsoft-com:asm.v1", "assemblyIdentity"
+                )
+                if node.parentNode is assembly
+            ),
+            None,
+        )
+        if identity is None or identity.getAttribute("name") != APP_ID:
+            raise ValueError("The Windows manifest must identify Weaselware.Monitor")
+        identity.setAttribute("version", data["file_version"])
+        (output / "windows.manifest").write_bytes(manifest.toxml(encoding="UTF-8", standalone=True))
     print(f"Windows package version: {data['version']}")
 
 
