@@ -140,3 +140,9 @@ jobs:
               -F draft=false -F prerelease=true -f make_latest=false > build/published-release.json
           fi
           printf '%s\n' "https://github.com/$GH_REPO/releases/tag/$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify the installer downloads without authentication
+        run: |
+          curl --disable --fail --silent --show-error --location --retry 3 \
+            --output build/public-installer.exe \
+            "https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe"
+          cmp --silent release/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe build/public-installer.exe

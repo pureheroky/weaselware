@@ -4,6 +4,9 @@ A Windows system monitor that helps you understand what is using your CPU,
 memory and disks, check your hardware, and investigate recent system problems.
 Live charts, readable explanations and a minimal black-and-red interface.
 
+**[Download for Windows](https://github.com/pureheroky/weaselware/releases/download/v0.1.0-preview.1/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe)**
+· [All releases](https://github.com/pureheroky/weaselware/releases)
+
 ![Weaselware overview — demo data](docs/overview.png)
 
 ## Features
@@ -25,24 +28,16 @@ Live charts, readable explanations and a minimal black-and-red interface.
 
 ## Getting started
 
-Requires **64-bit Windows 10 (1809+) or Windows 11**. Prebuilt installers are not
-published yet; you can run the application from source.
+Requires **64-bit Windows 10 (1809+) or Windows 11**.
 
-Install Python 3.13 and uv, then reopen PowerShell:
+Download the installer above, run it, then open Weaselware from Start or the
+desktop. Python and the application dependencies are included; no uv or terminal
+setup is needed. A GitHub account is not required to download the installer.
 
-```powershell
-winget install --id Python.Python.3.13 -e --source winget
-winget install --id astral-sh.uv -e
-```
+The current release is an **unsigned preview**. Windows security may warn about
+or block it; trusted publisher signing is not available yet.
 
-Download and extract the project, open PowerShell in its folder, and run:
-
-```powershell
-py -V:PythonCore/3.13 .\launch_windows.py
-```
-
-The launcher installs the required packages through uv and opens Weaselware.
-For a preview with clearly labelled synthetic readings, add `--demo`.
+For source setup, see [Windows development](docs/windows-distribution.md).
 
 ## Using Weaselware
 

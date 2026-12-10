@@ -17,6 +17,12 @@ of each Windows build. There is no published signed installer or signing
 certificate configured. A successful Windows build and validation run are
 required before an executable can be distributed.
 
+The public [0.1.0 Preview release](https://github.com/pureheroky/weaselware/releases/tag/v0.1.0-preview.1)
+provides a [direct installer download](https://github.com/pureheroky/weaselware/releases/download/v0.1.0-preview.1/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe),
+`SHA256SUMS.txt` and `native-signatures.json`. GitHub login is not required for
+these public release assets. This preview is unsigned; publishing it does not
+resolve Windows policy blocks or establish a trusted publisher signature.
+
 The [verified test build](https://github.com/pureheroky/weaselware/actions/runs/48618488814)
 passed on 10 December 2026 using the hosted Windows Server 2025 x64 image.
 Its `Weaselware-windows-test-installer` artifact contains
@@ -163,6 +169,15 @@ These scripts do not upload source, change repository visibility or publish a
 release automatically.
 
 ### Unsigned preview
+
+The **Publish Windows preview** workflow publishes the pinned, previously tested
+artifact as `v0.1.0-preview.1`. It runs manually or when its own workflow file
+changes on `main`. It validates the original successful run, archive digest,
+bundle/startup evidence, installer checksum and uploaded asset digests before
+publishing. Retries reuse an existing release without replacing its files or
+moving its tag. For another preview, update the artifact/source pins, tag and
+release notes after its installer test passes. The signed release workflow
+continues to require the release certificate.
 
 No signing secrets are needed:
 
