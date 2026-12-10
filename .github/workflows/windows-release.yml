@@ -1,0 +1,142 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      signed:
+        description: Sign all native binaries and the installer using the release certificate
+        type: boolean
+        default: false
+      draft_release:
+        description: Create a draft GitHub release (signed build from a matching version tag only)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    environment: ${{ inputs.signed && 'windows-signing' || 'windows-preview' }}
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+      UV_PYTHON_PREFERENCE: only-system
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - name: Validate release mode
+        shell: pwsh
+        env:
+          SIGNED_BUILD: ${{ inputs.signed }}
+          DRAFT_RELEASE: ${{ inputs.draft_release }}
+        run: |
+          if ($env:DRAFT_RELEASE -eq 'true' -and ($env:SIGNED_BUILD -ne 'true' -or $env:GITHUB_REF_TYPE -ne 'tag')) {
+            throw 'A release requires a signed build from a version tag.'
+          }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --group dev --python python
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run python -m unittest discover -s tests -v
+      - name: Read version
+        id: metadata
+        shell: pwsh
+        env:
+          DRAFT_RELEASE: ${{ inputs.draft_release }}
+        run: |
+          uv run python scripts/package_metadata.py
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid package metadata.' }
+          $version = (Get-Content build/package.json -Raw | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
+          if ($env:DRAFT_RELEASE -eq 'true' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw 'The release tag must match the project version.'
+          }
+      - name: Import signing certificate
+        if: inputs.signed
+        shell: pwsh
+        env:
+          SIGNING_PFX: ${{ secrets.WINDOWS_SIGNING_PFX }}
+          SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          if (-not $env:SIGNING_PFX -or -not $env:SIGNING_PASSWORD) {
+            throw 'Configure WINDOWS_SIGNING_PFX and WINDOWS_SIGNING_PASSWORD in the windows-signing environment.'
+          }
+          $path = Join-Path $env:RUNNER_TEMP 'weaselware-signing.pfx'
+          try {
+            [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:SIGNING_PFX))
+            $password = ConvertTo-SecureString $env:SIGNING_PASSWORD -AsPlainText -Force
+            $certificates = @(Import-PfxCertificate -FilePath $path -CertStoreLocation Cert:\CurrentUser\My -Password $password)
+            $certificate = $certificates | Where-Object HasPrivateKey | Select-Object -First 1
+            if (-not $certificate) { throw 'The PFX contains no signing key.' }
+            "WEASELWARE_SIGN_CERT_THUMBPRINT=$($certificate.Thumbprint)" >> $env:GITHUB_ENV
+          } finally {
+            Remove-Item -LiteralPath $path -ErrorAction SilentlyContinue
+            if ($password) { $password.Dispose() }
+          }
+      - name: Prepare installer compiler
+        shell: pwsh
+        run: ./scripts/ensure-inno.ps1
+      - name: Build installer
+        shell: pwsh
+        env:
+          SIGNED_BUILD: ${{ inputs.signed }}
+        run: |
+          $parameters = @{ Installer = $true; PythonExe = (Get-Command python).Source }
+          if ($env:SIGNED_BUILD -ne 'true') { $parameters.AllowUnsigned = $true }
+          ./scripts/build.ps1 @parameters
+      - name: Test installed application and uninstall
+        shell: pwsh
+        env:
+          SIGNED_BUILD: ${{ inputs.signed }}
+        run: |
+          $setup = @(Get-ChildItem dist/release/*Setup*.exe)
+          if ($setup.Count -ne 1) { throw 'Expected exactly one installer.' }
+          ./scripts/test-windows-installer.ps1 -InstallerPath $setup[0].FullName -OutputPath build/installer-test -RequireTrusted:($env:SIGNED_BUILD -eq 'true')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weaselware-windows-${{ steps.metadata.outputs.version }}
+          path: dist/release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-installer-verification
+          path: |
+            build/installer-test/
+            build/frozen-smoke.png
+            build/frozen-smoke.json
+            build/bundle-check.json
+      - name: Remove temporary signing key
+        if: always() && inputs.signed
+        shell: pwsh
+        run: |
+          if ($env:WEASELWARE_SIGN_CERT_THUMBPRINT) {
+            Remove-Item "Cert:\CurrentUser\My\$env:WEASELWARE_SIGN_CERT_THUMBPRINT" -DeleteKey -ErrorAction SilentlyContinue
+          }
+  draft:
+    if: inputs.draft_release && inputs.signed
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Weaselware-windows-${{ needs.build.outputs.version }}
+          path: release
+      - name: Create draft release for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "$RELEASE_TAG" release/* --draft --verify-tag --title "Weaselware $RELEASE_VERSION" --notes "Windows x64 installer. Includes Python, Qt, the mascot and Inter."

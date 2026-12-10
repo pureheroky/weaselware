@@ -1,0 +1,83 @@
+name: Validate and build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    env:
+      QT_QPA_PLATFORM: offscreen
+      UV_PYTHON_PREFERENCE: only-system
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        if: runner.os == 'Windows'
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --group dev --python python
+      - name: Build unsigned reader on the development runner
+        if: runner.os == 'Windows'
+        run: uv run python -m weaselware.providers.hardware_runtime --build
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run python -m unittest discover -s tests -v
+      - name: GUI smoke test
+        run: uv run weaselware --demo --smoke-test --screenshot artifacts/overview.png
+      - name: Windows source launcher preserves the project environment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $sentinel = Join-Path (Get-Location) '.venv\bin\keep-linux-environment'
+          New-Item -ItemType Directory -Force -Path (Split-Path $sentinel) | Out-Null
+          Set-Content -LiteralPath $sentinel -Value 'preserved'
+          # Hosted tool-cache Python need not have PEP 514 registration.
+          # Registration selection has separate unit coverage; exercise native
+          # environment creation/sync and GUI startup with the runner's Python.
+          @'
+          import sys
+          from pathlib import Path
+          from unittest.mock import patch
+          import launch_windows
+          with patch.object(launch_windows, 'registered_python', return_value=Path(sys.executable)):
+              raise SystemExit(launch_windows.main(['--demo', '--smoke-test', '--screenshot', 'artifacts/windows-source.png']))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Windows source launcher failed.' }
+          if ((Get-Content -LiteralPath $sentinel) -ne 'preserved') {
+              throw 'The Windows source launcher modified the project environment.'
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ matrix.os }}
+          path: artifacts/overview.png
+      - name: Build Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./scripts/ensure-inno.ps1
+          ./scripts/build.ps1 -Installer -AllowUnsigned -PythonExe (Get-Command python).Source
+      - name: Test Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = @(Get-ChildItem dist/release/*Setup-unsigned.exe)
+          if ($setup.Count -ne 1) { throw 'Expected exactly one installer.' }
+          ./scripts/test-windows-installer.ps1 -InstallerPath $setup[0].FullName -OutputPath build/installer-test
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: Weaselware-windows-test-installer
+          path: |
+            dist/release/
+            build/installer-test/
+            build/bundle-check.json
+            build/frozen-smoke.json

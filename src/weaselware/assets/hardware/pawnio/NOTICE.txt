@@ -1,0 +1,11 @@
+Unmodified signed PawnIO modules, release 0.1.6, by namazso and contributors.
+License: LGPL-2.1-or-later; see COPYING.txt and the corresponding source/ files.
+Upstream: https://github.com/namazso/PawnIO.Modules/tree/0.1.6
+Binary provenance: LibreHardwareMonitor v0.9.6, Resources/PawnIo.
+https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6/LibreHardwareMonitorLib/Resources/PawnIo
+
+Weaselware does not rebuild or modify these modules. Their original signatures
+are checked by the official PawnIO driver. The application only uses monitoring
+operations; it does not set fan speeds, clocks, voltage or firmware.
+The official, digitally signed PawnIO driver is installed separately with explicit
+Windows approval. The unrestricted driver edition is not installed or required.

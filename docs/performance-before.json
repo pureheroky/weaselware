@@ -1,0 +1,121 @@
+{
+  "environment": {
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "python": "3.13.16",
+    "logical_cpus": 16,
+    "qt_platform": "offscreen",
+    "interval_ms": 500,
+    "seconds_per_runtime_phase": 12.0,
+    "processes": 600,
+    "history_samples": 3600,
+    "profiled_ui": false
+  },
+  "runtime": {
+    "launch_to_ready_ms": 1759.6795949993975,
+    "event_loop_delay": {
+      "visible": {
+        "mean_ms": 0.14756350262796233,
+        "p95_ms": 0.22354500149958725,
+        "max_ms": 3.44646999881661
+      },
+      "hidden": {
+        "mean_ms": 0.13415933498969596,
+        "p95_ms": 0.21413600050436757,
+        "max_ms": 0.8364359987172061
+      }
+    },
+    "visible": {
+      "cpu_percent_one_core": 2.2070808322201776,
+      "rss_peak_mib": 151.33203125,
+      "uss_peak_mib": 120.2265625,
+      "samples": 45
+    },
+    "hidden": {
+      "cpu_percent_one_core": 1.075626185510834,
+      "rss_peak_mib": 151.57421875,
+      "uss_peak_mib": 120.46875,
+      "samples": 48
+    }
+  },
+  "render": {
+    "construct_show_ms": 511.72602899896447,
+    "overview": {
+      "dispatch": {
+        "mean_ms": 5.385200450018601,
+        "p95_ms": 6.405502001143759,
+        "max_ms": 7.208819999505067
+      },
+      "including_paint": {
+        "mean_ms": 40.10481569998774,
+        "p95_ms": 43.78121599984297,
+        "max_ms": 44.109974000093644
+      }
+    },
+    "disk": {
+      "dispatch": {
+        "mean_ms": 9.936603750065842,
+        "p95_ms": 11.420623000958585,
+        "max_ms": 28.64365100140276
+      },
+      "including_paint": {
+        "mean_ms": 67.05009560009785,
+        "p95_ms": 68.9958929997374,
+        "max_ms": 84.99891199971898
+      }
+    },
+    "cpu": {
+      "dispatch": {
+        "mean_ms": 1.7597344500245526,
+        "p95_ms": 2.1114030005264794,
+        "max_ms": 3.081258999372949
+      },
+      "including_paint": {
+        "mean_ms": 23.811120524942453,
+        "p95_ms": 26.23069299988856,
+        "max_ms": 26.353971999924397
+      }
+    },
+    "processes": {
+      "dispatch": {
+        "mean_ms": 0.8545463248992746,
+        "p95_ms": 1.141890001235879,
+        "max_ms": 1.35244300145132
+      },
+      "including_paint": {
+        "mean_ms": 12.354532575000121,
+        "p95_ms": 14.239721998819732,
+        "max_ms": 15.099689000635408
+      }
+    },
+    "sensors": {
+      "dispatch": {
+        "mean_ms": 0.19617150010162732,
+        "p95_ms": 0.4305849997763289,
+        "max_ms": 0.5264629999146564
+      },
+      "including_paint": {
+        "mean_ms": 0.32392697503382806,
+        "p95_ms": 0.7456590010406217,
+        "max_ms": 4.683897999711917
+      }
+    },
+    "health": {
+      "dispatch": {
+        "mean_ms": 0.19743367502087494,
+        "p95_ms": 0.3016680002474459,
+        "max_ms": 0.3638950001914054
+      },
+      "including_paint": {
+        "mean_ms": 0.9300418249040376,
+        "p95_ms": 1.603210999746807,
+        "max_ms": 1.8861550015571993
+      }
+    },
+    "hover": {
+      "mean_ms": 0.21254819169674496,
+      "p95_ms": 0.42302600013499614,
+      "max_ms": 0.7783559995004907
+    },
+    "gui_rss_mib": 136.42578125
+  }
+}

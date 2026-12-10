@@ -1,0 +1,10 @@
+include AGENTS.md run.py launch_windows.py start.bat uv.lock .python-version
+include LICENSE THIRD-PARTY-NOTICES.txt
+recursive-include packaging *.manifest *.iss
+recursive-include scripts *.py *.ps1
+recursive-include tests *.py
+recursive-include assets *.svg *.png *.ico
+recursive-include docs *.md *.png *.json
+recursive-include native *.cs *.csproj *.txt *.json
+prune native/Weaselware.Sensors/obj
+prune native/Weaselware.Sensors/bin

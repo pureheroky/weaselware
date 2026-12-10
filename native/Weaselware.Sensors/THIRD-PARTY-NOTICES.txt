@@ -1,0 +1,8 @@
+Weaselware.Sensors uses the unmodified LibreHardwareMonitorLib 0.9.6 NuGet package.
+LibreHardwareMonitor is licensed under MPL-2.0.
+License: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/v0.9.6/LICENSE
+Corresponding source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6
+NuGet metadata and licenses for transitive packages are copied into the Windows build.
+CPU/motherboard access can require the separately installed signed PawnIO driver:
+https://pawnio.eu/
+No kernel driver is installed or bundled by this helper.

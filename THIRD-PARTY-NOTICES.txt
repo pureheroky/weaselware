@@ -1,0 +1,60 @@
+Weaselware third-party notices
+=============================
+
+The root MIT license applies to Weaselware's original code and documentation.
+It does not replace the licenses of the components listed below. Original
+copyright notices, licenses and corresponding bundled sources are retained.
+Paths below refer to the source repository; installed builds retain the notices
+with the bundled Python packages, font, modules and hardware helper.
+The Python distribution's SPDX expression lists MIT together with LGPL-2.1-or-later
+and OFL-1.1 because it contains PawnIO modules and the Inter font. This does not
+change the MIT license of Weaselware's own code.
+
+Inter
+-----
+Copyright (c) 2016 The Inter Project Authors.
+License: SIL Open Font License 1.1.
+Bundled font, copyright and license: src/weaselware/assets/fonts/.
+Upstream: https://github.com/rsms/inter
+
+PawnIO modules 0.1.6
+-------------------
+Copyright namazso and contributors.
+License: LGPL-2.1-or-later; individual source headers remain authoritative.
+Unmodified signed modules, licenses, provenance and corresponding source:
+src/weaselware/assets/hardware/pawnio/.
+Upstream: https://github.com/namazso/PawnIO.Modules/tree/0.1.6
+The official PawnIO driver is installed separately by explicit user action;
+the driver's license and installer terms are separate from this project.
+
+Qt for Python / PySide6 / Shiboken6
+---------------------------------
+Copyright The Qt Company Ltd. and contributors.
+The open-source distributions offer LGPL-3.0-only, GPL-2.0-only or
+GPL-3.0-only licensing. Qt modules and their bundled dependencies retain their
+own license notices. Weaselware uses dynamically loaded Qt libraries.
+License texts and notices are included in the dependency distributions and
+preserved through package metadata in Windows builds.
+Upstream: https://doc.qt.io/qtforpython-6/licenses.html
+Source: https://code.qt.io/pyside/pyside-setup.git/
+
+psutil
+------
+Copyright Giampaolo Rodola and contributors.
+License: BSD-3-Clause; see the installed psutil distribution's license.
+Upstream and source: https://github.com/giampaolo/psutil
+
+Windows release components
+--------------------------
+Frozen builds additionally include Python and its bundled components under
+their original licenses, and the PyInstaller bootloader under its GPL license
+with the bootloader exception. These do not replace Weaselware's MIT license.
+Sources and license information:
+https://www.python.org/psf/license/
+https://pyinstaller.org/en/stable/license.html
+
+The Windows sensor helper uses LibreHardwareMonitorLib 0.9.6 (MPL-2.0).
+Its notices, corresponding-source link and transitive-package information:
+native/Weaselware.Sensors/THIRD-PARTY-NOTICES.txt.
+Windows builds preserve native licenses and corresponding source in the
+hardware/licenses directory; Python dependency licenses are also retained.

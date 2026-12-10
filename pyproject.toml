@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weaselware"
+version = "0.1.0"
+description = "A precise, native Windows system monitor built with Python and Qt."
+readme = "README.md"
+license = "MIT AND LGPL-2.1-or-later AND OFL-1.1"
+license-files = [
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.txt",
+    "src/weaselware/assets/fonts/OFL.txt",
+    "src/weaselware/assets/hardware/pawnio/COPYING.txt",
+    "src/weaselware/assets/hardware/pawnio/NOTICE.txt",
+]
+requires-python = ">=3.11,<3.15"
+# Qt 6.12 is the last series supporting Windows 10.
+dependencies = ["PySide6>=6.8,<6.13", "psutil>=6.1,<8"]
+
+[dependency-groups]
+dev = ["ruff>=0.9", "pyinstaller>=6.11"]
+
+[project.gui-scripts]
+weaselware = "weaselware.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+weaselware = [
+    "assets/*.svg",
+    "assets/*.ico",
+    "assets/fonts/*.ttf",
+    "assets/fonts/*.txt",
+    "assets/hardware/*.cs",
+    "assets/hardware/pawnio/*",
+    "assets/hardware/pawnio/source/*",
+    "assets/hardware/pawnio/source/include/*",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
