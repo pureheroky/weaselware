@@ -20,11 +20,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      VERIFIED_RUN_ID: '48618488814'
-      VERIFIED_SHA: 9fbd0ac4bbd3fd6c8b9273af84cac6268b20fefab98f96eae7d8d94b1ebbe8ce
-      ARTIFACT_ID: '16441220154'
-      ARCHIVE_SHA256: 4fd87c02eeb873fa22f679b2353074eca27eced28ddad435cd4e41bd1d272dc9
-      RELEASE_TAG: v0.1.0
+      VERIFIED_RUN_ID: '48632390228'
+      VERIFIED_SHA: a2e4ac43e7da4096445f64b1f1240d1f60420bbb9d45bf014ba4ce925c9338a1
+      ARTIFACT_ID: '16449841684'
+      ARCHIVE_SHA256: 8d7f1fcdafd71923b23c1488a7235ff95f6698c8bc5fd55fa8ec6dbca862173b
+      RELEASE_TAG: v0.1.1
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -35,7 +35,7 @@ jobs:
           gh api "repos/$GH_REPO/actions/runs/$VERIFIED_RUN_ID" > build/source-run.json
           gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" > build/source-artifact.json
           python3 - <<'PY'
-          import json, os
+          import json, os, re
           from pathlib import Path
           run = json.loads(Path('build/source-run.json').read_text())
           artifact = json.loads(Path('build/source-artifact.json').read_text())
@@ -50,6 +50,13 @@ jobs:
           for name, valid in checks.items():
               if not valid:
                   raise SystemExit('Release validation failed: ' + name)
+          tag = os.environ['RELEASE_TAG']
+          if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag):
+              raise SystemExit('A numeric release version is required.')
+          version = tag[1:]
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as environment:
+              environment.write(f'RELEASE_VERSION={version}\n')
+              environment.write(f'INSTALLER_NAME=Weaselware-{version}-windows-x64-Setup-unsigned.exe\n')
           PY
       - name: Download the tested installer and verify its evidence
         run: |
@@ -62,7 +69,7 @@ jobs:
               raise SystemExit('Downloaded artifact does not match the verified archive.')
           output = Path('release')
           output.mkdir()
-          installer = 'Weaselware-0.1.0-windows-x64-Setup-unsigned.exe'
+          installer = os.environ['INSTALLER_NAME']
           with zipfile.ZipFile(archive) as source:
               audit = json.loads(source.read('build/bundle-check.json'))
               if audit['passed'] is not True or audit['target'] != 'windows-x64':
@@ -105,8 +112,8 @@ jobs:
           PY
           if [ ! -s build/release-id ]; then
             gh release create "$RELEASE_TAG" release/* --target "$VERIFIED_SHA" \
-              --verify-tag --draft --prerelease=false --latest=false --title "Weaselware 0.1.0" \
-              --notes-file docs/releases/v0.1.0.md
+              --verify-tag --draft --prerelease=false --latest=false --title "Weaselware $RELEASE_VERSION" \
+              --notes-file "docs/releases/$RELEASE_TAG.md"
           fi
       - name: Check uploaded files and publish
         run: |
@@ -144,5 +151,5 @@ jobs:
         run: |
           curl --disable --fail --silent --show-error --location --retry 3 \
             --output build/public-installer.exe \
-            "https://github.com/$GH_REPO/releases/latest/download/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe"
-          cmp --silent release/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe build/public-installer.exe
+            "https://github.com/$GH_REPO/releases/latest/download/$INSTALLER_NAME"
+          cmp --silent "release/$INSTALLER_NAME" build/public-installer.exe
