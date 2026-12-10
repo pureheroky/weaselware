@@ -1,0 +1,115 @@
+name: Publish Windows preview
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-preview.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish-windows-preview
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERIFIED_RUN_ID: '48618488814'
+      VERIFIED_SHA: 9fbd0ac4bbd3fd6c8b9273af84cac6268b20fefab98f96eae7d8d94b1ebbe8ce
+      ARTIFACT_ID: '16441220154'
+      ARCHIVE_SHA256: 4fd87c02eeb873fa22f679b2353074eca27eced28ddad435cd4e41bd1d272dc9
+      RELEASE_TAG: v0.1.0-preview.1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the original successful Windows build
+        run: |
+          mkdir -p build
+          gh api "repos/$GH_REPO/actions/runs/$VERIFIED_RUN_ID" > build/source-run.json
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" > build/source-artifact.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          run = json.loads(Path('build/source-run.json').read_text())
+          artifact = json.loads(Path('build/source-artifact.json').read_text())
+          checks = {
+              'successful validation': run['status'] == 'completed' and run['conclusion'] == 'success',
+              'validation workflow': run['path'] == '.github/workflows/checks.yml',
+              'main source commit': run['head_branch'] == 'main' and run['head_sha'] == os.environ['VERIFIED_SHA'],
+              'installer artifact': artifact['name'] == 'Weaselware-windows-test-installer' and not artifact['expired'],
+              'artifact source': artifact['workflow_run']['id'] == int(os.environ['VERIFIED_RUN_ID']) and artifact['workflow_run']['head_sha'] == os.environ['VERIFIED_SHA'],
+              'archive digest': artifact['digest'] == 'sha256:' + os.environ['ARCHIVE_SHA256'],
+          }
+          for name, valid in checks.items():
+              if not valid:
+                  raise SystemExit('Release validation failed: ' + name)
+          PY
+      - name: Download the tested installer and verify its evidence
+        run: |
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > build/verified-artifact.zip
+          python3 - <<'PY'
+          import hashlib, json, os, zipfile
+          from pathlib import Path
+          archive = Path('build/verified-artifact.zip')
+          if hashlib.sha256(archive.read_bytes()).hexdigest() != os.environ['ARCHIVE_SHA256']:
+              raise SystemExit('Downloaded artifact does not match the verified archive.')
+          output = Path('release')
+          output.mkdir()
+          installer = 'Weaselware-0.1.0-windows-x64-Setup-unsigned.exe'
+          with zipfile.ZipFile(archive) as source:
+              audit = json.loads(source.read('build/bundle-check.json'))
+              if audit['passed'] is not True or audit['target'] != 'windows-x64':
+                  raise SystemExit('The Windows bundle audit did not pass.')
+              apps = []
+              for stem in ('build/frozen-smoke', 'build/installer-test/installed-app'):
+                  evidence = json.loads(source.read(stem + '.json'))
+                  if evidence['platform'] != 'windows' or evidence['collected_real_metrics'] is not True or evidence['exit_code'] != 0:
+                      raise SystemExit('Native Windows startup was not verified: ' + stem)
+                  if hashlib.sha256(source.read(stem + '.png')).hexdigest() != evidence['screenshot_sha256']:
+                      raise SystemExit('Startup screenshot evidence has changed.')
+                  apps.append(evidence['application_sha256'])
+              if apps[0] != apps[1]:
+                  raise SystemExit('Frozen and installed executable hashes differ.')
+              source.getinfo('build/installer-test/uninstall.log')
+              for name in (installer, 'SHA256SUMS.txt', 'native-signatures.json'):
+                  (output / name).write_bytes(source.read('dist/release/' + name))
+          checksum, filename = (output / 'SHA256SUMS.txt').read_text().strip().split()
+          if filename != installer or hashlib.sha256((output / installer).read_bytes()).hexdigest() != checksum:
+              raise SystemExit('Installer checksum validation failed.')
+          PY
+      - name: Upload the preview as a draft
+        run: |
+          gh api --method POST "repos/$GH_REPO/git/refs" \
+            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$VERIFIED_SHA" > build/release-tag.json
+          gh release create "$RELEASE_TAG" release/* --target "$VERIFIED_SHA" \
+            --verify-tag --draft --prerelease --latest=false --title "Weaselware 0.1.0 Preview" \
+            --notes-file docs/releases/v0.1.0-preview.1.md
+      - name: Check uploaded files and publish
+        run: |
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > build/uploaded-release.json
+          gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" > build/release-tag.json
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          release = json.loads(Path('build/uploaded-release.json').read_text())
+          tag = json.loads(Path('build/release-tag.json').read_text())
+          if not release['draft'] or not release['prerelease'] or tag['object']['sha'] != os.environ['VERIFIED_SHA']:
+              raise SystemExit('Release must be a preview draft pinned to the tested commit.')
+          files = {path.name: path for path in Path('release').iterdir()}
+          if set(files) != {asset['name'] for asset in release['assets']}:
+              raise SystemExit('The uploaded release asset set is incomplete.')
+          for asset in release['assets']:
+              local = files[asset['name']]
+              digest = 'sha256:' + hashlib.sha256(local.read_bytes()).hexdigest()
+              if asset['state'] != 'uploaded' or asset['size'] != local.stat().st_size or asset['digest'] != digest:
+                  raise SystemExit('Release upload verification failed: ' + asset['name'])
+          PY
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+          gh release view "$RELEASE_TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
