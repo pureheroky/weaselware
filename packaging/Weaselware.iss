@@ -42,7 +42,8 @@ RestartApplications=no
 Compression=lzma2
 SolidCompression=yes
 OutputDir={#ReleaseDir}
-#if SignedBuild
+; /D values arrive as strings; even "0" is truthy without conversion.
+#if Int(SignedBuild) == 1
 OutputBaseFilename=Weaselware-{#AppVersion}-windows-x64-Setup
 SignTool=WeaselwareSign
 SignedUninstaller=yes

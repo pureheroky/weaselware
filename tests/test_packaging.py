@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,6 +21,39 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PackageMetadataTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt" and shutil.which("ISCC.exe"), "Requires Windows and Inno Setup")
+    def test_inno_unsigned_mode_does_not_require_the_release_signer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bundle = root / "bundle"
+            bundle.mkdir()
+            (bundle / "fixture.txt").write_text("Packaging fixture", encoding="utf-8")
+            command = [
+                shutil.which("ISCC.exe"),
+                "/Q",
+                "/O-",  # Validate the script without producing an installer.
+                "/DAppVersion=0.1.0",
+                f"/DBundleDir={bundle}",
+                f"/DBuildDir={root}",
+                f"/DReleaseDir={root / 'release'}",
+            ]
+            for mode in ("0", "1"):
+                with self.subTest(mode=mode):
+                    result = subprocess.run(
+                        [*command, f"/DSignedBuild={mode}", str(ROOT / "packaging/Weaselware.iss")],
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        timeout=30,
+                    )
+                    diagnostic = result.stdout + result.stderr
+                    if mode == "0":
+                        self.assertEqual(result.returncode, 0, diagnostic)
+                    else:
+                        self.assertNotEqual(result.returncode, 0, diagnostic)
+                        self.assertIn("SignTool", diagnostic)
+
     def test_native_reader_and_installer_reference_the_existing_bundled_icon(self):
         project = ROOT / "native/Weaselware.Sensors/Weaselware.Sensors.csproj"
         native_icon = ElementTree.parse(project).findtext(".//ApplicationIcon")
