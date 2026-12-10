@@ -9,7 +9,6 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import _support  # noqa: F401
-
 from PyInstaller.utils.win32.winmanifest import create_application_manifest
 
 from scripts.package_metadata import APP_ID, metadata, write_metadata
