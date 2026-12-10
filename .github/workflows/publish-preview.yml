@@ -86,22 +86,43 @@ jobs:
           PY
       - name: Upload the preview as a draft
         run: |
-          gh api --method POST "repos/$GH_REPO/git/refs" \
-            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$VERIFIED_SHA" > build/release-tag.json
-          gh release create "$RELEASE_TAG" release/* --target "$VERIFIED_SHA" \
-            --verify-tag --draft --prerelease --latest=false --title "Weaselware 0.1.0 Preview" \
-            --notes-file docs/releases/v0.1.0-preview.1.md
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" > build/release-tag.json 2>/dev/null; then
+            gh api --method POST "repos/$GH_REPO/git/refs" \
+              -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$VERIFIED_SHA" > build/release-tag.json
+          fi
+          gh api "repos/$GH_REPO/releases?per_page=100" > build/releases.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          tag = json.loads(Path('build/release-tag.json').read_text())
+          if tag['object']['sha'] != os.environ['VERIFIED_SHA']:
+              raise SystemExit('The preview tag points to a different source commit.')
+          releases = json.loads(Path('build/releases.json').read_text())
+          matches = [r for r in releases if r['tag_name'] == os.environ['RELEASE_TAG']]
+          if len(matches) > 1:
+              raise SystemExit('More than one release uses the preview tag.')
+          Path('build/release-id').write_text(str(matches[0]['id']) if matches else '')
+          PY
+          if [ ! -s build/release-id ]; then
+            gh release create "$RELEASE_TAG" release/* --target "$VERIFIED_SHA" \
+              --verify-tag --draft --prerelease --latest=false --title "Weaselware 0.1.0 Preview" \
+              --notes-file docs/releases/v0.1.0-preview.1.md
+          fi
       - name: Check uploaded files and publish
         run: |
-          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > build/uploaded-release.json
+          gh api "repos/$GH_REPO/releases?per_page=100" > build/releases.json
           gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" > build/release-tag.json
           python3 - <<'PY'
           import hashlib, json, os
           from pathlib import Path
-          release = json.loads(Path('build/uploaded-release.json').read_text())
+          releases = json.loads(Path('build/releases.json').read_text())
+          matches = [r for r in releases if r['tag_name'] == os.environ['RELEASE_TAG']]
+          if len(matches) != 1:
+              raise SystemExit('The preview release was not found.')
+          release = matches[0]
           tag = json.loads(Path('build/release-tag.json').read_text())
-          if not release['draft'] or not release['prerelease'] or tag['object']['sha'] != os.environ['VERIFIED_SHA']:
-              raise SystemExit('Release must be a preview draft pinned to the tested commit.')
+          if not release['prerelease'] or tag['object']['sha'] != os.environ['VERIFIED_SHA']:
+              raise SystemExit('Release must be a preview pinned to the tested commit.')
           files = {path.name: path for path in Path('release').iterdir()}
           if set(files) != {asset['name'] for asset in release['assets']}:
               raise SystemExit('The uploaded release asset set is incomplete.')
@@ -110,6 +131,12 @@ jobs:
               digest = 'sha256:' + hashlib.sha256(local.read_bytes()).hexdigest()
               if asset['state'] != 'uploaded' or asset['size'] != local.stat().st_size or asset['digest'] != digest:
                   raise SystemExit('Release upload verification failed: ' + asset['name'])
+          Path('build/release-id').write_text(str(release['id']))
+          Path('build/release-draft').write_text('true' if release['draft'] else 'false')
           PY
-          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
-          gh release view "$RELEASE_TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(cat build/release-draft)" = true ]; then
+            release_id=$(cat build/release-id)
+            gh api --method PATCH "repos/$GH_REPO/releases/$release_id" \
+              -F draft=false -F prerelease=true -f make_latest=false > build/published-release.json
+          fi
+          printf '%s\n' "https://github.com/$GH_REPO/releases/tag/$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
