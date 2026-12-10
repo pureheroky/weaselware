@@ -17,19 +17,19 @@ of each Windows build. There is no published signed installer or signing
 certificate configured. A successful Windows build and validation run are
 required before an executable can be distributed.
 
-The public [0.1.0 release](https://github.com/pureheroky/weaselware/releases/tag/v0.1.0)
-is marked Latest and provides a [direct installer download](https://github.com/pureheroky/weaselware/releases/latest/download/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe),
+The public [0.1.1 release](https://github.com/pureheroky/weaselware/releases/tag/v0.1.1)
+is marked Latest and provides a [direct installer download](https://github.com/pureheroky/weaselware/releases/latest/download/Weaselware-0.1.1-windows-x64-Setup-unsigned.exe),
 `SHA256SUMS.txt` and `native-signatures.json`. GitHub login is not required for
 these public release assets. The installer is unsigned; publishing it does not
 resolve Windows policy blocks or establish a trusted publisher signature.
 
-The [verified test build](https://github.com/pureheroky/weaselware/actions/runs/48618488814)
+The [verified test build](https://github.com/pureheroky/weaselware/actions/runs/48632390228)
 passed on 10 December 2026 using the hosted Windows Server 2025 x64 image.
 Its `Weaselware-windows-test-installer` artifact contains
-`dist/release/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe`, checksums and test
+`dist/release/Weaselware-0.1.1-windows-x64-Setup-unsigned.exe`, checksums and test
 evidence. The frozen and installed application both collected real metrics
 through Qt's native Windows platform with external Python/Qt removed from PATH.
-Install, Unicode shortcut targets and uninstall passed. This is an unsigned
+Installation into a custom folder on the runner's D: drive, Unicode shortcut targets and uninstall passed. This is an unsigned
 testing artifact; Windows 10/11 clean-machine and Application Control acceptance
 remain release requirements.
 
@@ -66,7 +66,7 @@ Qt/Python package and native-helper licenses retain their original terms.
 
 The installer:
 
-- Installs to `%LOCALAPPDATA%\Programs\Weaselware` with normal user privileges.
+- Shows **Select Destination Location**, including during upgrades. The default is `%LOCALAPPDATA%\Programs\Weaselware`; another folder writable by the current account can be selected. Installation uses normal user privileges.
 - Creates Start and desktop shortcuts using the custom icon and stable `Weaselware.Monitor` taskbar identity.
 - Offers to launch Weaselware at the end of interactive installation.
 - Registers an uninstaller in Windows Settings → Apps.
@@ -89,7 +89,7 @@ Outputs:
 
 | File | Purpose |
 | --- | --- |
-| `dist\release\Weaselware-0.1.0-windows-x64-Setup-unsigned.exe` | Unsigned test installer |
+| `dist\release\Weaselware-0.1.1-windows-x64-Setup-unsigned.exe` | Unsigned test installer |
 | `dist\release\SHA256SUMS.txt` | SHA-256 checksum of that installer |
 | `dist\release\native-signatures.json` | Signature status, public signer and SHA-256 of every bundled EXE/DLL/PYD |
 | `dist\Weaselware\Weaselware.exe` | Unpacked application; needs the rest of that directory |
@@ -117,12 +117,12 @@ not be represented as a native Windows-window test.
 In a clean Windows VM, also run:
 
 ```powershell
-.\scripts\test-windows-installer.ps1 -InstallerPath .\dist\release\Weaselware-0.1.0-windows-x64-Setup-unsigned.exe -OutputPath .\build\installer-test
+.\scripts\test-windows-installer.ps1 -InstallerPath .\dist\release\Weaselware-0.1.1-windows-x64-Setup-unsigned.exe -OutputPath .\build\installer-test
 ```
 
-This verifies silent install into a path containing spaces and Unicode, bundled
+This verifies silent install into a custom path containing spaces and Unicode, bundled
 license files, shortcut targets, live-metrics startup of the installed app and
-removal. It refuses to run over an existing Weaselware installation or shortcuts.
+removal. It uses `RUNNER_TEMP` when available (a different drive from the default application folder on the hosted runner), otherwise the Windows temporary directory. It refuses to run over an existing Weaselware installation or shortcuts.
 Install/uninstall logs, the installed application's screenshot/startup evidence
 and signature report are saved to the output directory. This is a functional
 packaging test; it does not simulate Smart App Control or establish SmartScreen
@@ -165,18 +165,21 @@ A valid signature does not guarantee that a new download will avoid every warnin
 
 Upload the project to the configured repository, including `.github/workflows`.
 Keep `.venv`, `build`, `dist`, credentials and signing keys out of the repository.
-These scripts do not upload source, change repository visibility or publish a
-release automatically.
+Build and test workflows do not publish public releases. The dedicated release
+workflow below publishes only the pinned installer after verifying its evidence.
 
 ### Public release
 
 The **Publish Windows release** workflow publishes the pinned, previously tested
-artifact as the regular Latest release `v0.1.0`. It runs manually or when its own workflow file
+artifact as the regular Latest release `v0.1.1`. It runs manually or when its own workflow file
 changes on `main`. It validates the original successful run, archive digest,
 bundle/startup evidence, installer checksum and uploaded asset digests before
 publishing. Retries reuse an existing release without replacing its files or
-moving its tag. For another version, update the artifact/source pins, tag and
-release notes after its installer test passes. The signed release workflow
+moving its tag. The version tag points to the publishing commit; an explicit
+comparison permits only release notes and the publisher workflow to differ from
+the tested source, so the application matches the verified build. For another
+version, update the artifact/source pins, tag and release notes after its
+installer test passes. The signed release workflow
 continues to require the release certificate.
 
 The earlier `v0.1.0-preview.1` release remains available so existing preview
@@ -204,6 +207,6 @@ For a provider that permits an exportable PFX, configure a protected GitHub envi
 
 Restrict this environment to trusted release refs and configure any required reviewers in GitHub. Do not commit the PFX or its password. The workflow imports the key into the ephemeral runner's current-user certificate store, removes its temporary PFX, and removes the imported key after the job. Certificate/key export must be permitted by the signing provider; a cloud or hardware service requires a different import/signing step.
 
-Run the workflow with `signed` enabled to build and verify a signed installer. With `draft_release` also enabled, select an existing tag matching `v<project.version>` (currently `v0.1.0`). This creates a **draft** release with the installer, signature report and checksums. Public publishing remains a separate review action.
+Run the workflow with `signed` enabled to build and verify a signed installer. With `draft_release` also enabled, select an existing tag matching `v<project.version>` (currently `v0.1.1`). This creates a **draft** release with the installer, signature report and checksums. Public publishing remains a separate review action.
 
 Verification artifacts contain installation/removal logs and screenshots. Test the final download on clean supported Windows versions before publishing; CI success alone does not prove acceptance under each user's Windows security policy.

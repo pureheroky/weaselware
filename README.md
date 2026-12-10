@@ -1,12 +1,12 @@
 ![Weaselware — understand what is slowing your PC](assets/readme-header.svg)
 
 <p align="center">
-  <a href="https://github.com/pureheroky/weaselware/releases/latest/download/Weaselware-0.1.0-windows-x64-Setup-unsigned.exe">
+  <a href="https://github.com/pureheroky/weaselware/releases/latest/download/Weaselware-0.1.1-windows-x64-Setup-unsigned.exe">
     <img src="assets/download-windows.svg" alt="Download for Windows" width="252" height="52">
   </a>
 </p>
 <p align="center">
-  <sub>Windows 10 (1809+) / 11 · x64 · v0.1.0 · Unsigned installer</sub>
+  <sub>Windows 10 (1809+) / 11 · x64 · v0.1.1 · Unsigned installer</sub>
 </p>
 <p align="center">
   <a href="https://github.com/pureheroky/weaselware/releases/latest">Release notes</a>
