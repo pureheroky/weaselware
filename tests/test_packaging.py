@@ -39,7 +39,9 @@ class PackageMetadataTests(unittest.TestCase):
             root = Path(temporary)
             for version in ("1.2.3rc1", "1.2", "1.2.3.4", "65536.0.0", "١.٢.٣"):
                 with self.subTest(version=version):
-                    (root / "pyproject.toml").write_text(f'[project]\nversion = "{version}"\n')
+                    (root / "pyproject.toml").write_text(
+                        f'[project]\nversion = "{version}"\n', encoding="utf-8"
+                    )
                     with self.assertRaises(ValueError):
                         metadata(root)
 

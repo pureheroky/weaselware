@@ -90,7 +90,8 @@ class WindowsBundleTests(unittest.TestCase):
         report = audit(self.bundle)
         self.assertFalse(report["passed"])
         self.assertTrue(any("Changed PawnIO module" in error for error in report["errors"]))
-        self.assertTrue(any("source/" in error for error in report["errors"]))
+        source_path = str(ASSET_ROOT / "source" / (Path(name).stem + ".p"))
+        self.assertTrue(any(source_path in error for error in report["errors"]))
 
     def test_invalid_pe_offsets_are_rejected(self):
         path = self.put("bad.exe", image())

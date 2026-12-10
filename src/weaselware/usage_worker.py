@@ -75,6 +75,10 @@ class UsageWorker(LatestWorker):
                     if kind == "snapshot":
                         latest = value
                         self._publish(value)
+                        if value.state in ("completed", "partial", "cancelled"):
+                            # Windows can raise ERROR_BROKEN_PIPE from the next
+                            # poll as the child exits. Its final result is complete.
+                            break
                     elif kind == "error":
                         raise RuntimeError(value)
                 elif not process.is_alive():
