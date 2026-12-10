@@ -516,19 +516,17 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(combo.currentData(), 2000)
         dialog.close()
 
-    def test_tray_uses_the_mascot_without_the_window_icon_background(self):
+    def test_tray_and_window_share_the_transparent_mascot(self):
         from weaselware.ui.brand import mascot_icon
 
         self.assertEqual(self.window.windowIcon().cacheKey(), mascot_icon().cacheKey())
         tray = self.window.tray.icon.icon()
-        self.assertEqual(tray.cacheKey(), mascot_icon(tile=False).cacheKey())
-        for size in (16, 20, 24, 32):
+        self.assertEqual(tray.cacheKey(), mascot_icon().cacheKey())
+        for size in ICON_SIZES:
             actual = tray.pixmap(size, size).toImage()
-            expected = mascot_pixmap(size, tile=False).toImage()
-            self.assertEqual(actual, expected)
-            # Left center lies inside the dark tile but outside the weasel head.
+            # Windows must composite its own surface outside the head.
             self.assertEqual(actual.pixelColor(0, size // 2).alpha(), 0)
-            self.assertGreater(mascot_pixmap(size, tile=True).toImage().pixelColor(0, size // 2).alpha(), 0)
+            self.assertGreater(actual.pixelColor(size // 2, size // 2).alpha(), 0)
         self.assertEqual({size.width() for size in mascot_icon().availableSizes()}, set(ICON_SIZES))
 
     def test_windows_ico_is_readable_as_a_multi_size_icon(self):

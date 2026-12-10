@@ -7,7 +7,7 @@ from importlib.resources import files
 from xml.etree import ElementTree
 
 from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 ICON_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
@@ -26,16 +26,12 @@ def mascot_svg(*, compact: bool = False) -> bytes:
     return ElementTree.tostring(root, encoding="utf-8")
 
 
-def mascot_pixmap(size: int, *, tile: bool = False, dpr: float = 1.0) -> QPixmap:
+def mascot_pixmap(size: int, *, dpr: float = 1.0) -> QPixmap:
     pixmap = QPixmap(round(size * dpr), round(size * dpr))
     pixmap.setDevicePixelRatio(dpr)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    if tile:
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#14151a"))
-        painter.drawRoundedRect(QRectF(0, 0, size, size), size * 0.23, size * 0.23)
     renderer = QSvgRenderer(QByteArray(mascot_svg(compact=size <= 20)))
     if not renderer.isValid():
         painter.end()
@@ -45,15 +41,14 @@ def mascot_pixmap(size: int, *, tile: bool = False, dpr: float = 1.0) -> QPixmap
     return pixmap
 
 
-@lru_cache(maxsize=2)
-def mascot_icon(*, tile: bool = True) -> QIcon:
-    if tile:
-        path = files("weaselware").joinpath("assets", "weaselware.ico")
-        if path.is_file():
-            native = QIcon(str(path))
-            if not native.isNull():
-                return native
+@lru_cache(maxsize=1)
+def mascot_icon() -> QIcon:
+    path = files("weaselware").joinpath("assets", "weaselware.ico")
+    if path.is_file():
+        native = QIcon(str(path))
+        if not native.isNull():
+            return native
     result = QIcon()
     for size in ICON_SIZES:
-        result.addPixmap(mascot_pixmap(size, tile=tile))
+        result.addPixmap(mascot_pixmap(size))
     return result

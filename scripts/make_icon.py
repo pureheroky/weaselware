@@ -50,7 +50,7 @@ def ico_bytes() -> bytes:
     for size in ICON_SIZES:
         buffer = QBuffer()
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-        if not mascot_pixmap(size, tile=True).save(buffer, "PNG"):
+        if not mascot_pixmap(size).save(buffer, "PNG"):
             raise RuntimeError(f"Could not render {size}px icon")
         images.append((size, bytes(buffer.data())))
     directory = bytearray(struct.pack("<HHH", 0, 1, len(images)))
@@ -75,17 +75,6 @@ def svg_variant(*, wordmark: bool = False) -> bytes:
                 group.append(node)
         root.append(group)
         ET.SubElement(root, f"{{{SVG_NS}}}path", {"d": wordmark_path(), "fill": "#f1f1f4"})
-    else:
-        background = ET.Element(
-            f"{{{SVG_NS}}}rect",
-            {
-                "width": "64",
-                "height": "64",
-                "rx": "14.72",
-                "fill": "#14151a",
-            },
-        )
-        root.insert(0, background)
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
@@ -116,7 +105,7 @@ def preview(wordmark: bytes, path: Path) -> None:
         painter.drawRoundedRect(QRectF(488, y, 640, 80), 12, 12)
         for i, size in enumerate((16, 20, 24, 32, 48, 64)):
             x = 515 + i * 100
-            painter.drawPixmap(x, y + (80 - size) // 2, mascot_pixmap(size, tile=True))
+            painter.drawPixmap(x, y + (80 - size) // 2, mascot_pixmap(size))
     painter.setPen(QColor("#8e909e"))
     painter.drawText(
         QRectF(488, 395, 640, 24), Qt.AlignmentFlag.AlignLeft, "Tray / app icon · 16, 20, 24, 32, 48, 64 px"
@@ -139,7 +128,7 @@ def main() -> None:
     (target / "weaselware-icon.svg").write_bytes(svg_variant())
     for name, pixmap in (
         ("weasel.png", mascot_pixmap(512)),
-        ("weaselware-icon.png", mascot_pixmap(512, tile=True)),
+        ("weaselware-icon.png", mascot_pixmap(512)),
         ("weaselware-logo.png", render_svg(wordmark, 1080, 288)),
     ):
         if not pixmap.save(str(target / name), "PNG"):

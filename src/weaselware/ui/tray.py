@@ -14,7 +14,7 @@ class TrayController(QObject):
         super().__init__(window)
         self.window = window
         self.enabled = enabled
-        self.icon = QSystemTrayIcon(mascot_icon(tile=False), window)
+        self.icon = QSystemTrayIcon(mascot_icon(), window)
         self.menu = QMenu(window)
         self.open_action = self._action("Open Weaselware", "logo", self.show_window)
         self.hide_action = self._action("Hide to tray", "minimize", self.hide_window)

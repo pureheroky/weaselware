@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14.72" fill="#14151a" /><title>Weaselware weasel</title>
+  <title>Weaselware weasel</title>
   <desc>A front-facing weasel with angular eyes, round dark ears and an ivory muzzle, following the supplied reference.</desc>
   <g transform="matrix(0.086956522 0 0 0.086956522 -12.521739 -12.521739)">
     <path fill="#ff455d" d="M512 178C441 178 384 195 338 222L358 268L286 279L241 340L214 440C267 596 381 738 512 846C643 738 757 596 810 440L783 340L738 279L666 268L686 222C640 195 583 178 512 178Z" />

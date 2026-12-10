@@ -11,7 +11,7 @@ from .theme import MUTED
 @lru_cache(maxsize=256)
 def icon(name: str, color: str = MUTED, size: int = 20) -> QIcon:
     if name == "logo":
-        return QIcon(mascot_icon(tile=False))
+        return QIcon(mascot_icon())
     image = QPixmap(size * 2, size * 2)
     image.fill(Qt.GlobalColor.transparent)
     image.setDevicePixelRatio(2)
